@@ -38,7 +38,7 @@ if (operators is null)
     return 1;
 }
 
-string logDirectory = Path.Combine(AppContext.BaseDirectory, "logs");
+string logDirectory = Path.Combine(Environment.CurrentDirectory, "logs");
 string logPath = Path.Combine(logDirectory, $"simulation-{DateTime.Now:yyyyMMdd-HHmmss-fffffff}-{operators}.log");
 try
 {
