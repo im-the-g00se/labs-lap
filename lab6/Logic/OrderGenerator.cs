@@ -1,6 +1,6 @@
 namespace Lab6.Logic;
 
-internal sealed class OrderGenerator
+internal class OrderGenerator
 {
     private readonly Settings _settings;
 
@@ -21,7 +21,7 @@ internal sealed class OrderGenerator
             if (index > 0)
             {
                 int jitter = (int)Random.Shared.NextInt64(_settings.GenerationJitterMs + 1L);
-                await Task.Delay(_settings.GenerationIntervalMs + jitter, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(_settings.GenerationIntervalMs + jitter, cancellationToken);
             }
 
             cancellationToken.ThrowIfCancellationRequested();

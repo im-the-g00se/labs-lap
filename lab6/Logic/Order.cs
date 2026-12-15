@@ -12,7 +12,7 @@ internal enum OrderStatus
     Failed
 }
 
-internal sealed class Order
+internal class Order
 {
     public Order(int id)
     {
@@ -28,7 +28,5 @@ internal sealed class Order
 
     public int Attempts { get; private set; }
 
-    public int NextAttempt => Attempts + 1;
-
-    public void RegisterAttempt() => Attempts++;
+    public int RegisterAttempt() => ++Attempts;
 }

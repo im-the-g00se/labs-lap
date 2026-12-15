@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Lab6;
 using Lab6.Input;
 using Lab6.Logic;
 using Lab6.Output;
@@ -44,10 +45,9 @@ try
 {
     Directory.CreateDirectory(logDirectory);
     using var log = new SimulationLog(logPath);
-    var simulation = new Simulation(settings);
-    simulation.Changed += log.Write;
     log.Header(settings, operators.Value);
-    log.Finish(await simulation.RunAsync(operators.Value));
+    log.Finish(await Simulation.RunAsync(settings, operators.Value, log));
+
     Console.WriteLine($"Журнал сохранён: {logPath}");
     return 0;
 }

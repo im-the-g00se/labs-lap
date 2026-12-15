@@ -6,8 +6,6 @@ internal sealed class SimulationLog : IDisposable
 {
     private readonly StreamWriter _file;
     private readonly object _writeLock = new();
-    private bool _headerWritten;
-    private bool _disposed;
 
     public SimulationLog(string path)
     {
@@ -16,80 +14,51 @@ internal sealed class SimulationLog : IDisposable
 
     public void Header(Settings settings, int operatorCount)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-
-        lock (_writeLock)
-        {
-            if (_headerWritten)
-            {
-                return;
-            }
-
-            _headerWritten = true;
-            WriteRawLine("Настройки симуляции:");
-            WriteRawLine($"  Количество заказов: {settings.OrderCount}");
-            WriteRawLine($"  Интервал генерации: {settings.GenerationIntervalMs} мс{FormatJitter(settings.GenerationJitterMs)}");
-            WriteRawLine($"  Длительность звонка: {settings.CallDurationMs} мс{FormatJitter(settings.CallJitterMs)}");
-            WriteRawLine($"  Вероятность недозвона: {settings.MissChancePercent}%");
-            WriteRawLine($"  Длительность недозвона: {settings.MissDurationMs} мс");
-            WriteRawLine($"  Количество операторов: {operatorCount}");
-        }
+        WriteLine("Настройки симуляции:");
+        WriteLine($"  Количество заказов: {settings.OrderCount}");
+        WriteLine($"  Интервал генерации: {settings.GenerationIntervalMs} мс{FormatJitter(settings.GenerationJitterMs)}");
+        WriteLine($"  Длительность звонка: {settings.CallDurationMs} мс{FormatJitter(settings.CallJitterMs)}");
+        WriteLine($"  Вероятность недозвона: {settings.MissChancePercent}%");
+        WriteLine($"  Длительность недозвона: {settings.MissDurationMs} мс");
+        WriteLine($"  Количество операторов: {operatorCount}");
     }
 
-    public void Write(SimulationEvent entry)
-    {
-        string message = entry.Kind switch
-        {
-            EventKind.Created => $"Создан заказ #{entry.OrderId}.",
-            EventKind.Queued => $"Заказ #{entry.OrderId} поставлен в очередь. В очереди сейчас: {entry.QueueLength}.",
-            EventKind.Started => $"Оператор #{entry.OperatorId} начал звонок по заказу #{entry.OrderId} " +
-                $"(попытка {entry.Attempt}). В очереди при изъятии: {entry.QueueLength}.",
-            EventKind.Missed => $"Оператор #{entry.OperatorId} не дозвонился по заказу #{entry.OrderId} " +
-                $"(попытка {entry.Attempt}).",
-            EventKind.Returned => $"Заказ #{entry.OrderId} возвращён в очередь. В очереди сейчас: {entry.QueueLength}.",
-            EventKind.Confirmed => $"Оператор #{entry.OperatorId} подтвердил заказ #{entry.OrderId}. Заказ передан на склад.",
-            EventKind.Failed => $"Заказ #{entry.OrderId} окончательно провален.",
-            EventKind.GenerationFinished => "Генерация заказов завершена.",
-            _ => throw new ArgumentOutOfRangeException(nameof(entry), entry.Kind, "Неизвестный тип события.")
-        };
+    public void OrderCreated(Order order) => WriteEvent($"Создан заказ #{order.Id}.");
 
-        lock (_writeLock)
-        {
-            WriteEventLine(message);
-        }
-    }
+    public void OrderQueued(Order order, int queueLength) => WriteEvent(
+        $"Заказ #{order.Id} поставлен в очередь. В очереди сейчас: {queueLength}.");
+
+    public void CallStarted(int operatorId, Order order, int queueLength) => WriteEvent(
+        $"Оператор #{operatorId} начал звонок по заказу #{order.Id} " +
+        $"(попытка {order.Attempts}). В очереди при изъятии: {queueLength}.");
+
+    public void CallMissed(int operatorId, Order order) => WriteEvent(
+        $"Оператор #{operatorId} не дозвонился по заказу #{order.Id} (попытка {order.Attempts}).");
+
+    public void OrderReturned(Order order, int queueLength) => WriteEvent(
+        $"Заказ #{order.Id} возвращён в очередь. В очереди сейчас: {queueLength}.");
+
+    public void OrderConfirmed(int operatorId, Order order) => WriteEvent(
+        $"Оператор #{operatorId} подтвердил заказ #{order.Id}. Заказ передан на склад.");
+
+    public void OrderFailed(Order order) => WriteEvent($"Заказ #{order.Id} окончательно провален.");
+
+    public void GenerationFinished() => WriteEvent("Генерация заказов завершена.");
 
     public void Finish(Summary summary)
     {
-        ArgumentNullException.ThrowIfNull(summary);
-
-        lock (_writeLock)
-        {
-            WriteRawLine(string.Empty);
-            WriteRawLine("Итоговая статистика:");
-            WriteRawLine($"  Создано заказов: {summary.Created}");
-            WriteRawLine($"  Подтверждено заказов: {summary.Confirmed}");
-            WriteRawLine($"  Провалено заказов: {summary.Failed}");
-            WriteRawLine($"  Максимальная длина очереди: {summary.MaxQueue}");
-            WriteRawLine($"  Суммарное полное время подтверждённых заказов: {FormatDuration(summary.Total)}");
-            WriteRawLine($"  Среднее полное время подтверждённого заказа: {FormatDuration(summary.Average)}");
-            WriteRawLine($"  Длительность симуляции: {FormatDuration(summary.Elapsed)}");
-        }
+        WriteLine(string.Empty);
+        WriteLine("Итоговая статистика:");
+        WriteLine($"  Создано заказов: {summary.Created}");
+        WriteLine($"  Подтверждено заказов: {summary.Confirmed}");
+        WriteLine($"  Провалено заказов: {summary.Failed}");
+        WriteLine($"  Максимальная длина очереди: {summary.MaxQueue}");
+        WriteLine($"  Суммарное полное время подтверждённых заказов: {FormatDuration(summary.Total)}");
+        WriteLine($"  Среднее полное время подтверждённого заказа: {FormatDuration(summary.Average)}");
+        WriteLine($"  Длительность симуляции: {FormatDuration(summary.Elapsed)}");
     }
 
-    public void Dispose()
-    {
-        lock (_writeLock)
-        {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _disposed = true;
-            _file.Dispose();
-        }
-    }
+    public void Dispose() => _file.Dispose();
 
     private static string FormatJitter(int jitterMs) =>
         jitterMs == 0 ? string.Empty : $" + случайная добавка до {jitterMs} мс";
@@ -97,10 +66,15 @@ internal sealed class SimulationLog : IDisposable
     private static string FormatDuration(TimeSpan duration) =>
         duration == TimeSpan.Zero ? "0 мс" : $"{duration.TotalMilliseconds:F2} мс";
 
-    private void WriteEventLine(string message) =>
-        WriteRawLine($"{DateTimeOffset.Now:HH:mm:ss.fff} - {message}");
+    private void WriteEvent(string message)
+    {
+        lock (_writeLock)
+        {
+            WriteLine($"{DateTimeOffset.Now:HH:mm:ss.fff} - {message}");
+        }
+    }
 
-    private void WriteRawLine(string line)
+    private void WriteLine(string line)
     {
         _file.WriteLine(line);
         Console.WriteLine(line);

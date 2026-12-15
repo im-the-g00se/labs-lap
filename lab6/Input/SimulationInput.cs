@@ -1,24 +1,14 @@
-using System.Globalization;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Lab6.Logic;
 
 namespace Lab6.Input;
 
 internal static class SimulationInput
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        AllowTrailingCommas = false,
-        ReadCommentHandling = JsonCommentHandling.Disallow,
-        PropertyNameCaseInsensitive = false
-    };
-
     public static Settings Load(string path)
     {
         using FileStream file = File.OpenRead(path);
-        Settings settings = JsonSerializer.Deserialize<Settings>(file, SerializerOptions)
+        Settings settings = JsonSerializer.Deserialize<Settings>(file)
             ?? throw new JsonException("Ожидается JSON-объект с настройками.");
 
         settings.Validate();
@@ -36,8 +26,7 @@ internal static class SimulationInput
                 return null;
             }
 
-            if (int.TryParse(input, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count)
-                && count is >= 1 and <= 3)
+            if (int.TryParse(input, out int count) && count is >= 1 and <= 3)
             {
                 return count;
             }

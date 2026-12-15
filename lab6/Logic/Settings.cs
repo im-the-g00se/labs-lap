@@ -1,6 +1,6 @@
 namespace Lab6.Logic;
 
-internal sealed record Settings
+internal record Settings
 {
     public required int OrderCount { get; init; }
     public required int GenerationIntervalMs { get; init; }

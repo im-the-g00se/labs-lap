@@ -1,46 +1,24 @@
-using System.Diagnostics;
-
 namespace Lab6.Logic;
 
-internal sealed class PurchaseOperator
+internal class PurchaseOperator(int id, Settings settings, OrderManager manager)
 {
     private const int MaxAttempts = 3;
 
-    private readonly int _id;
-    private readonly Settings _settings;
-    private readonly OrderManager _manager;
-    private readonly Action<SimulationEvent> _publish;
-    private readonly Action<TimeSpan> _recordConfirmedTime;
-    private readonly Action<Order, int, int> _returnToQueue;
-
-    public PurchaseOperator(
-        int id,
-        Settings settings,
-        OrderManager manager,
-        Action<SimulationEvent> publish,
-        Action<TimeSpan> recordConfirmedTime,
-        Action<Order, int, int> returnToQueue)
-    {
-        _id = id;
-        _settings = settings;
-        _manager = manager;
-        _publish = publish;
-        _recordConfirmedTime = recordConfirmedTime;
-        _returnToQueue = returnToQueue;
-    }
+    public event Action<int, Order, int>? CallStarted;
+    public event Action<int, Order>? CallMissed;
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            (Order? order, int queueLength) = await _manager.DequeueAsync(cancellationToken).ConfigureAwait(false);
+            (Order? order, int queueLength) = await manager.DequeueAsync(cancellationToken);
             if (order is null)
             {
                 return;
             }
 
-            await ProcessOrderAsync(order, queueLength, cancellationToken).ConfigureAwait(false);
+            await ProcessOrderAsync(order, queueLength, cancellationToken);
         }
     }
 
@@ -49,34 +27,30 @@ internal sealed class PurchaseOperator
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            int attempt = order.NextAttempt;
-            order.RegisterAttempt();
+            int attempt = order.RegisterAttempt();
             order.Status = OrderStatus.Processing;
 
-            _publish(new SimulationEvent(EventKind.Started, order.Id, _id, attempt, queueLength));
+            CallStarted?.Invoke(id, order, queueLength);
 
-            bool confirmed = await TryCallAsync(cancellationToken).ConfigureAwait(false);
+            bool confirmed = await TryCallAsync(cancellationToken);
             if (confirmed)
             {
-                order.Status = OrderStatus.Confirmed;
-                _recordConfirmedTime(Stopwatch.GetElapsedTime(order.CreatedTimestamp));
-                _publish(new SimulationEvent(EventKind.Confirmed, order.Id, _id, attempt));
+                manager.Confirm(id, order);
                 return;
             }
 
             order.Status = OrderStatus.Missed;
-            _publish(new SimulationEvent(EventKind.Missed, order.Id, _id, attempt));
+            CallMissed?.Invoke(id, order);
 
             if (attempt >= MaxAttempts)
             {
-                order.Status = OrderStatus.Failed;
-                _publish(new SimulationEvent(EventKind.Failed, order.Id, _id, attempt));
+                manager.Fail(order);
                 return;
             }
 
             if (attempt == MaxAttempts - 1)
             {
-                _returnToQueue(order, _id, attempt);
+                manager.ReturnToQueue(order);
                 return;
             }
 
@@ -86,12 +60,12 @@ internal sealed class PurchaseOperator
 
     private async Task<bool> TryCallAsync(CancellationToken cancellationToken)
     {
-        bool missed = Random.Shared.Next(100) < _settings.MissChancePercent;
+        bool missed = Random.Shared.Next(100) < settings.MissChancePercent;
         int delay = missed
-            ? _settings.MissDurationMs
-            : _settings.CallDurationMs + (int)Random.Shared.NextInt64(_settings.CallJitterMs + 1L);
+            ? settings.MissDurationMs
+            : settings.CallDurationMs + (int)Random.Shared.NextInt64(settings.CallJitterMs + 1L);
 
-        await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+        await Task.Delay(delay, cancellationToken);
         return !missed;
     }
 }
