@@ -28,8 +28,8 @@ internal sealed class SimulationLog : IDisposable
             _headerWritten = true;
             WriteRawLine("Настройки симуляции:");
             WriteRawLine($"  Количество заказов: {settings.OrderCount}");
-            WriteRawLine($"  Интервал генерации: {settings.GenerationIntervalMs} мс + случайная добавка до {settings.GenerationJitterMs} мс");
-            WriteRawLine($"  Длительность звонка: {settings.CallDurationMs} мс + случайная добавка до {settings.CallJitterMs} мс");
+            WriteRawLine($"  Интервал генерации: {settings.GenerationIntervalMs} мс{FormatJitter(settings.GenerationJitterMs)}");
+            WriteRawLine($"  Длительность звонка: {settings.CallDurationMs} мс{FormatJitter(settings.CallJitterMs)}");
             WriteRawLine($"  Вероятность недозвона: {settings.MissChancePercent}%");
             WriteRawLine($"  Длительность недозвона: {settings.MissDurationMs} мс");
             WriteRawLine($"  Количество операторов: {operatorCount}");
@@ -90,6 +90,9 @@ internal sealed class SimulationLog : IDisposable
             _file.Dispose();
         }
     }
+
+    private static string FormatJitter(int jitterMs) =>
+        jitterMs == 0 ? string.Empty : $" + случайная добавка до {jitterMs} мс";
 
     private static string FormatDuration(TimeSpan duration) =>
         duration == TimeSpan.Zero ? "0 мс" : $"{duration.TotalMilliseconds:F2} мс";
