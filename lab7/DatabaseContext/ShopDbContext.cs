@@ -13,7 +13,7 @@ public class ShopDbContext : DbContext, IShopContext
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         var connectionString = Environment.GetEnvironmentVariable("LAB7_CONNECTION_STRING")
-            ?? "Host=127.0.0.1;Port=5437;Database=lab7;Username=lab7;Password=lab7";
+            ?? "Host=127.0.0.1;Database=lab7;Username=lab7";
         optionsBuilder.UseNpgsql(connectionString);
     }
 
