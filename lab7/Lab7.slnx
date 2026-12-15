@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Presentation/Presentation.csproj" />
+  <Project Path="Core/Core.csproj" />
+  <Project Path="DatabaseModels/DatabaseModels.csproj" />
+  <Project Path="DatabaseContext/DatabaseContext.csproj" />
+</Solution>
