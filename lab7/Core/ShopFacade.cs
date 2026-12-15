@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core;
 
-public sealed class ShopFacade(IShopContext db) : IShopFacade
+public class ShopFacade(IShopContext db) : IShopFacade
 {
     public Task<List<Customer>> GetCustomersAsync() =>
         db.Customers.OrderBy(customer => customer.Id).Select(ShopConverter.ToCustomer).ToListAsync();

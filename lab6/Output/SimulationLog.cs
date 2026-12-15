@@ -2,7 +2,7 @@ using Lab6.Logic;
 
 namespace Lab6.Output;
 
-internal sealed class SimulationLog : IDisposable
+internal class SimulationLog : IDisposable
 {
     private readonly StreamWriter _file;
     private readonly object _writeLock = new();

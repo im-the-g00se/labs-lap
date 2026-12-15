@@ -43,6 +43,14 @@ while (true)
     {
         Console.WriteLine("Ошибка при обращении к PostgreSQL. Проверьте подключение к базе данных.");
     }
+
+    if (!Console.IsInputRedirected)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Нажмите любую клавишу для возврата в меню или Esc для выхода.");
+        if (Console.ReadKey(intercept: true).Key == ConsoleKey.Escape)
+            break;
+    }
 }
 
 return 0;
