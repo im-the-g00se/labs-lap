@@ -6,13 +6,13 @@ using Presentation;
 
 try
 {
-    await using var db = new ShopDbContext();
-    await db.Database.MigrateAsync();
+    using var db = new ShopDbContext();
+    db.Database.Migrate();
 }
 catch (Exception error) when (error is DbException or TimeoutException or InvalidOperationException
                               or ArgumentException or FormatException or OverflowException)
 {
-    Console.Error.WriteLine("Не удалось подготовить базу данных. Проверьте запуск PostgreSQL и LAB7_CONNECTION_STRING.");
+    Console.Error.WriteLine("Не удалось подготовить базу данных. Проверьте, запущен ли PostgreSQL и есть ли у пользователя lab7 доступ к базе lab7.");
     return 1;
 }
 
@@ -24,8 +24,8 @@ while (true)
         if (command == "0")
             break;
 
-        await using var db = new ShopDbContext();
-        await Menu.ExecuteAsync(command, new ShopFacade(db));
+        using var db = new ShopDbContext();
+        Menu.Execute(command, new ShopFacade(db));
     }
     catch (EndOfStreamException)
     {

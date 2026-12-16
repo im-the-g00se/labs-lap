@@ -10,12 +10,8 @@ public class ShopDbContext : DbContext, IShopContext
     public DbSet<OrderEntity> Orders => Set<OrderEntity>();
     public DbSet<ShipmentEntity> Shipments => Set<ShipmentEntity>();
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        var connectionString = Environment.GetEnvironmentVariable("LAB7_CONNECTION_STRING")
-            ?? "Host=127.0.0.1;Database=lab7;Username=lab7";
-        optionsBuilder.UseNpgsql(connectionString);
-    }
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.UseNpgsql("Host=127.0.0.1;Database=lab7;Username=lab7");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

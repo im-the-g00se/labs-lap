@@ -21,10 +21,12 @@ internal static class Input
         while (true)
         {
             string text = ReadLine(prompt);
-            if (text.Length > 0)
+            if (text.Length == 0)
+                Console.WriteLine("Поле не может быть пустым.");
+            else if (text.Any(char.IsControl))
+                Console.WriteLine("Введите текст без управляющих символов.");
+            else
                 return text;
-
-            Console.WriteLine("Поле не может быть пустым.");
         }
     }
 

@@ -1,149 +1,140 @@
 using DatabaseModels;
-using Microsoft.EntityFrameworkCore;
 
 namespace Core;
 
 public class ShopFacade(IShopContext db) : IShopFacade
 {
-    public Task<List<Customer>> GetCustomersAsync() =>
-        db.Customers.OrderBy(customer => customer.Id).Select(ShopConverter.ToCustomer).ToListAsync();
+    public List<Customer> GetCustomersList() =>
+        db.Customers.OrderBy(customer => customer.Id).Select(ShopConverter.ToCustomer).ToList();
 
-    public Task<List<Order>> GetOrdersAsync() =>
-        db.Orders.OrderBy(order => order.Id).Select(ShopConverter.ToOrder).ToListAsync();
+    public List<Order> GetOrdersList() =>
+        db.Orders.OrderBy(order => order.Id).Select(ShopConverter.ToOrder).ToList();
 
-    public Task<List<Shipment>> GetShipmentsAsync() =>
-        db.Shipments.OrderBy(shipment => shipment.Id).Select(ShopConverter.ToShipment).ToListAsync();
+    public List<Shipment> GetShipmentsList() =>
+        db.Shipments.OrderBy(shipment => shipment.Id).Select(ShopConverter.ToShipment).ToList();
 
-    public async Task<int> AddCustomerAsync(Customer customer)
+    public int AddCustomer(Customer customer)
     {
-        if (customer.Id != 0)
-            throw new ShopException("Идентификатор нового покупателя назначается автоматически.");
-
         ValidateCustomer(customer);
         var entity = new CustomerEntity();
         ShopConverter.CopyTo(customer, entity);
-        await db.Customers.AddAsync(entity);
-        await db.SaveChangesAsync();
+        db.Customers.Add(entity);
+        db.SaveChanges();
         return entity.Id;
     }
 
-    public async Task UpdateCustomerAsync(Customer customer)
+    public void UpdateCustomer(Customer customer)
     {
         ValidateCustomer(customer);
-        var entity = await GetCustomerAsync(customer.Id);
+        var entity = GetCustomer(customer.Id);
         ShopConverter.CopyTo(customer, entity);
-        await db.SaveChangesAsync();
+        db.SaveChanges();
     }
 
-    public async Task DeleteCustomerAsync(int id)
+    public void DeleteCustomer(int id)
     {
-        var customer = await GetCustomerAsync(id);
+        var customer = GetCustomer(id);
         db.Customers.Remove(customer);
-        await db.SaveChangesAsync();
+        db.SaveChanges();
     }
 
-    public async Task<int> AddOrderAsync(Order order, string courierInfo)
+    public int AddOrder(Order order, string courierInfo)
     {
-        if (order.Id != 0)
-            throw new ShopException("Идентификатор нового заказа назначается автоматически.");
-
-        ValidateCourierInfo(courierInfo);
-        await ValidateOrderAsync(order);
+        ValidateText(courierInfo, "сведения о курьере");
+        ValidateOrder(order);
         var entity = new OrderEntity
         {
             Shipment = new ShipmentEntity { CourierInfo = courierInfo.Trim() }
         };
         ShopConverter.CopyTo(order, entity);
-        await db.Orders.AddAsync(entity);
-        await db.SaveChangesAsync();
+        db.Orders.Add(entity);
+        db.SaveChanges();
         return entity.Id;
     }
 
-    public async Task UpdateOrderAsync(Order order)
+    public void UpdateOrder(Order order)
     {
-        await ValidateOrderAsync(order);
-        var entity = await GetOrderAsync(order.Id);
+        ValidateOrder(order);
+        var entity = GetOrder(order.Id);
         ShopConverter.CopyTo(order, entity);
-        await db.SaveChangesAsync();
+        db.SaveChanges();
     }
 
-    public async Task DeleteOrderAsync(int id)
+    public void DeleteOrder(int id)
     {
-        var order = await GetOrderAsync(id);
+        var order = GetOrder(id);
         db.Orders.Remove(order);
-        await db.SaveChangesAsync();
+        db.SaveChanges();
     }
 
-    public async Task UpdateShipmentAsync(int id, string courierInfo)
+    public void UpdateShipment(int id, string courierInfo)
     {
-        ValidateCourierInfo(courierInfo);
-        var shipment = await db.Shipments.SingleOrDefaultAsync(s => s.Id == id)
+        ValidateText(courierInfo, "сведения о курьере");
+        var shipment = db.Shipments.SingleOrDefault(s => s.Id == id)
             ?? throw new ShopException($"Доставка с номером {id} не найдена.");
 
         shipment.CourierInfo = courierInfo.Trim();
-        await db.SaveChangesAsync();
+        db.SaveChanges();
     }
 
-    public async Task DeleteShipmentAsync(int id)
+    public void DeleteShipment(int id)
     {
-        var order = await db.Shipments
+        var order = db.Shipments
             .Where(shipment => shipment.Id == id)
             .Select(shipment => shipment.Order)
-            .SingleOrDefaultAsync()
+            .SingleOrDefault()
             ?? throw new ShopException($"Доставка с номером {id} не найдена.");
 
         db.Orders.Remove(order);
-        await db.SaveChangesAsync();
+        db.SaveChanges();
     }
 
-    public async Task<int> GetOrderCountAsync(int customerId)
+    public int GetOrderCount(int customerId)
     {
-        return await db.Customers
+        return db.Customers
             .Where(customer => customer.Id == customerId)
             .Select(customer => (int?)db.Orders.Count(order => order.CustomerId == customer.Id))
-            .SingleOrDefaultAsync()
+            .SingleOrDefault()
             ?? throw new ShopException($"Покупатель с номером {customerId} не найден.");
     }
 
-    public async Task<string> GetShipmentAddressAsync(int shipmentId)
+    public string GetShipmentAddress(int shipmentId)
     {
-        return await db.Shipments
+        return db.Shipments
             .Where(shipment => shipment.Id == shipmentId)
             .Select(shipment => shipment.Order.Customer.Address)
-            .SingleOrDefaultAsync()
+            .SingleOrDefault()
             ?? throw new ShopException($"Доставка с номером {shipmentId} не найдена.");
     }
 
-    public async Task<double> GetTotalPriceAsync(int customerId)
+    public double GetTotalPrice(int customerId)
     {
-        return await db.Customers
+        return db.Customers
             .Where(customer => customer.Id == customerId)
             .Select(customer => (double?)db.Orders
                 .Where(order => order.CustomerId == customer.Id)
                 .Sum(order => order.Price))
-            .SingleOrDefaultAsync()
+            .SingleOrDefault()
             ?? throw new ShopException($"Покупатель с номером {customerId} не найден.");
     }
 
-    private async Task<CustomerEntity> GetCustomerAsync(int id) =>
-        await db.Customers.SingleOrDefaultAsync(customer => customer.Id == id)
+    private CustomerEntity GetCustomer(int id) =>
+        db.Customers.SingleOrDefault(customer => customer.Id == id)
         ?? throw new ShopException($"Покупатель с номером {id} не найден.");
 
-    private async Task<OrderEntity> GetOrderAsync(int id) =>
-        await db.Orders.SingleOrDefaultAsync(order => order.Id == id)
+    private OrderEntity GetOrder(int id) =>
+        db.Orders.SingleOrDefault(order => order.Id == id)
         ?? throw new ShopException($"Заказ с номером {id} не найден.");
 
     private static void ValidateCustomer(Customer customer)
     {
-        if (string.IsNullOrWhiteSpace(customer.Name))
-            throw new ShopException("Укажите имя покупателя.");
-        if (string.IsNullOrWhiteSpace(customer.Address))
-            throw new ShopException("Укажите адрес покупателя.");
+        ValidateText(customer.Name, "имя покупателя");
+        ValidateText(customer.Address, "адрес покупателя");
         if (customer.Age < 0)
             throw new ShopException("Возраст не может быть отрицательным.");
     }
 
-    private async Task ValidateOrderAsync(Order order)
+    private void ValidateOrder(Order order)
     {
         if (!double.IsFinite(order.Price) || order.Price < 0)
             throw new ShopException("Стоимость заказа должна быть конечным неотрицательным числом.");
@@ -151,13 +142,15 @@ public class ShopFacade(IShopContext db) : IShopFacade
             throw new ShopException("В стоимости заказа допускается не более двух знаков после запятой.");
         if (order.Date.Kind != DateTimeKind.Unspecified)
             throw new ShopException("Укажите дату заказа без часового пояса.");
-        if (!await db.Customers.AnyAsync(customer => customer.Id == order.CustomerId))
+        if (!db.Customers.Any(customer => customer.Id == order.CustomerId))
             throw new ShopException($"Покупатель с номером {order.CustomerId} не найден.");
     }
 
-    private static void ValidateCourierInfo(string courierInfo)
+    private static void ValidateText(string text, string field)
     {
-        if (string.IsNullOrWhiteSpace(courierInfo))
-            throw new ShopException("Укажите сведения о курьере.");
+        if (string.IsNullOrWhiteSpace(text))
+            throw new ShopException($"Укажите {field}.");
+        if (text.Any(char.IsControl))
+            throw new ShopException($"Укажите {field} без управляющих символов.");
     }
 }

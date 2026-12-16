@@ -37,62 +37,62 @@ internal static class Menu
         return Input.ReadLine("Номер пункта");
     }
 
-    public static async Task ExecuteAsync(string command, IShopFacade shop)
+    public static void Execute(string command, IShopFacade shop)
     {
         switch (command)
         {
             case "1":
-                PrintList(await shop.GetCustomersAsync(), customer =>
+                PrintList(shop.GetCustomersList(), customer =>
                     $"ID: {customer.Id} | Имя: {customer.Name} | Адрес: {customer.Address} | Возраст: {customer.Age}");
                 break;
             case "2":
-                int customerId = await shop.AddCustomerAsync(ReadCustomer(0));
+                int customerId = shop.AddCustomer(ReadCustomer(0));
                 Console.WriteLine($"Покупатель добавлен. ID: {customerId}");
                 break;
             case "3":
-                await shop.UpdateCustomerAsync(ReadCustomer(Input.ReadId("покупателя")));
+                shop.UpdateCustomer(ReadCustomer(Input.ReadId("покупателя")));
                 Console.WriteLine("Данные покупателя изменены.");
                 break;
             case "4":
-                await DeleteAsync("покупателя", "все его заказы и доставки", shop.DeleteCustomerAsync);
+                Delete("покупателя", "все его заказы и доставки", shop.DeleteCustomer);
                 break;
             case "5":
-                PrintList(await shop.GetOrdersAsync(), order =>
+                PrintList(shop.GetOrdersList(), order =>
                     $"ID: {order.Id} | ID покупателя: {order.CustomerId} | Дата: {order.Date:dd.MM.yyyy HH:mm:ss} | Цена: {order.Price:F2}");
                 break;
             case "6":
                 var newOrder = ReadOrder(0);
-                int orderId = await shop.AddOrderAsync(newOrder, Input.ReadText("Сведения о курьере"));
+                int orderId = shop.AddOrder(newOrder, Input.ReadText("Сведения о курьере"));
                 Console.WriteLine($"Заказ и доставка созданы. ID заказа: {orderId}");
                 break;
             case "7":
-                await shop.UpdateOrderAsync(ReadOrder(Input.ReadId("заказа")));
+                shop.UpdateOrder(ReadOrder(Input.ReadId("заказа")));
                 Console.WriteLine("Заказ изменён.");
                 break;
             case "8":
-                await DeleteAsync("заказа", "связанную доставку", shop.DeleteOrderAsync);
+                Delete("заказа", "связанную доставку", shop.DeleteOrder);
                 break;
             case "9":
-                PrintList(await shop.GetShipmentsAsync(), shipment =>
+                PrintList(shop.GetShipmentsList(), shipment =>
                     $"ID: {shipment.Id} | ID заказа: {shipment.OrderId} | Курьер: {shipment.CourierInfo}");
                 break;
             case "10":
-                await shop.UpdateShipmentAsync(Input.ReadId("доставки"), Input.ReadText("Сведения о курьере"));
+                shop.UpdateShipment(Input.ReadId("доставки"), Input.ReadText("Сведения о курьере"));
                 Console.WriteLine("Сведения о курьере изменены.");
                 break;
             case "11":
-                await DeleteAsync("доставки", "связанный заказ", shop.DeleteShipmentAsync);
+                Delete("доставки", "связанный заказ", shop.DeleteShipment);
                 break;
             case "12":
-                int count = await shop.GetOrderCountAsync(Input.ReadId("покупателя"));
+                int count = shop.GetOrderCount(Input.ReadId("покупателя"));
                 Console.WriteLine($"Количество заказов: {count}");
                 break;
             case "13":
-                string address = await shop.GetShipmentAddressAsync(Input.ReadId("доставки"));
+                string address = shop.GetShipmentAddress(Input.ReadId("доставки"));
                 Console.WriteLine($"Адрес доставки: {address}");
                 break;
             case "14":
-                double total = await shop.GetTotalPriceAsync(Input.ReadId("покупателя"));
+                double total = shop.GetTotalPrice(Input.ReadId("покупателя"));
                 Console.WriteLine($"Сумма заказов: {total:F2}");
                 break;
             default:
@@ -126,7 +126,7 @@ internal static class Menu
             Console.WriteLine(format(item));
     }
 
-    private static async Task DeleteAsync(string entity, string related, Func<int, Task> delete)
+    private static void Delete(string entity, string related, Action<int> delete)
     {
         int id = Input.ReadId(entity);
         string answer = Input.ReadLine($"Удалить запись (ID {entity}: {id}) и {related}? Введите «да» для удаления");
@@ -136,7 +136,7 @@ internal static class Menu
             return;
         }
 
-        await delete(id);
+        delete(id);
         Console.WriteLine("Данные удалены.");
     }
 }

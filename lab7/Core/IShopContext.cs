@@ -9,5 +9,5 @@ public interface IShopContext
     DbSet<OrderEntity> Orders { get; }
     DbSet<ShipmentEntity> Shipments { get; }
 
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    int SaveChanges();
 }
